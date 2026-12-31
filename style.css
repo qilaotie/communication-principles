@@ -127,3 +127,33 @@ dialog input{min-width:0;flex:1;border:1px solid var(--line);background:var(--pa
 }
 @media(max-width:370px){.signal{display:none}.bar{gap:7px}.bar .download{padding:5px}.brand{font-size:14px}}
 @media print{header,aside,.actions,.pager,#figureBox,#searchBox{display:none}main{width:100%;padding:0}details>*{display:block}}
+
+.referenceLink,.questionTools{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.referenceLink{background:var(--tint);margin-top:18px;padding:12px 17px;border-radius:6px;font-weight:600}
+.referenceLink span{font-size:14px;font-weight:400}
+.questionTools{flex-wrap:wrap;margin-bottom:16px}
+.quick{scroll-margin-top:calc(var(--head) + 12px);max-width:100%;font-size:15px;line-height:1.8}
+.quick[open]{width:100%}
+.quick summary{width:fit-content;padding:5px 12px;color:var(--teal);background:var(--tint);font-weight:600;border-radius:6px}
+.quick summary span{font-size:13px;font-weight:400;margin-left:5px}
+.quick[open] summary{border-radius:6px 6px 0 0}
+.cardList{border:1px solid var(--line);background:var(--surface);border-radius:0 6px 6px 6px;padding:0 20px 14px}
+.formulaCard{padding:18px 0;border-bottom:1px solid var(--line)}
+.formulaCard h2{font-size:19px;margin:5px 0 10px}
+.formulaCard p{margin:10px 0}
+.formulaCard .formula{margin:7px 0}
+.formulaCard .source{font-size:13px}
+.formulaCard .scroll{margin:12px 0}
+.formulaCard td,.formulaCard th{padding:7px 9px}
+.cardList .actions{margin:12px 0 0;color:var(--teal)}
+.topic{font-size:16px;border-top:1px solid var(--line)}
+.topic summary{font-weight:600;color:var(--teal);padding:14px 0}
+.topic .formulaCard{padding-left:14px;border-left:3px solid var(--tint)}
+@media(max-width:600px){
+  .questionTools{gap:8px}
+  .quick{font-size:14px}
+  .cardList{padding:0 12px 12px}
+  .formulaCard h2{font-size:17px}
+  .referenceLink{font-size:15px}
+  .referenceLink span{font-size:12px}
+}

@@ -4,6 +4,10 @@ const catalog = byId('catalog');
 const list = byId('list');
 const sections = chapters.flatMap((chapter, group) =>
   chapter.items.map(item => ({...item, group, chapter: chapter.name})));
+const formulaCards = formulaGroups.flatMap(group => group.cards.map(card => ({
+  ...card, chapter: group.chapter, topic: group.title
+})));
+const formulasFor = id => formulaCards.filter(card => card.ids.includes(id));
 const store = {
   get(key, fallback) {
     try { return JSON.parse(localStorage.getItem(key)) ?? fallback; }
@@ -26,7 +30,11 @@ const inline = value => escapeText(value)
   .replace(/([ωf])H/g, '$1<sub>H</sub>')
   .replace(/fL/g, 'f<sub>L</sub>')
   .replace(/([RμS])ₓ/g, '$1<sub>x</sub>')
-  .replace(/(R)z/g, '$1<sub>z</sub>');
+  .replace(/(R)z/g, '$1<sub>z</sub>')
+  .replace(/Nq/g, 'N<sub>q</sub>')
+  .replace(/τg/g, 'τ<sub>g</sub>')
+  .replace(/GAM/g, 'G<sub>AM</sub>')
+  .replace(/(P|S|I|R|T|H|B|r|a|L|ηₛ|Rₛ|Rᵦ|fₛ|t|N|σ)(消息|帧|载|边带总|总|发|收|目标|最大|最低|实际|最佳|线路|信道|支路|连续|离散|输出|误码|建立|漏|假)/g, '$1<sub>$2</sub>');
 function blocks(lines, item) {
   let html = '';
   let inTable = false;
@@ -64,6 +72,26 @@ function blocks(lines, item) {
     }
   }
   return html;
+}
+function formulaCard(card, showLinks = false) {
+  const links = showLinks ? '<p class="related">对应例题　'+card.ids.map(id =>
+    '<a href="#'+id+'">'+id+'</a>').join('、')+'</p>' : '';
+  return '<section class="formulaCard"><div class="source">第 '+card.chapter+' 章　'+card.topic+'</div>'+
+    '<h2>'+inline(card.title)+'</h2>'+blocks(card.rows)+' '+links+'</section>';
+}
+function formulaPanel(item) {
+  const cards = formulasFor(item.id);
+  return '<details class="quick"><summary>公式速查 <span>'+cards.length+' 组</span></summary>'+
+    '<div class="cardList">'+cards.map(card => formulaCard(card)).join('')+
+    '<div class="actions"><button class="closeQuick">收起公式</button><a href="#formulas">查看全部公式</a></div></div></details>';
+}
+function reference() {
+  const groups = formulaGroups.map(group => '<details class="topic"><summary>第 '+group.chapter+
+    ' 章　'+group.title+'</summary>'+group.cards.map(card =>
+      formulaCard({...card, chapter:group.chapter, topic:group.title},true)).join('')+'</details>');
+  reader.innerHTML = '<article><div class="heading"><a href="#home">← 回到首页</a></div>'+
+    '<h1>56 题公式速查</h1><p>功率比换算用 10log₁₀，等阻抗电压比用 20log₁₀。频率 f 用 Hz，角频率 ω＝2πf 用 rad/s。白噪声单边功率谱密度为 N₀，双边为 N₀/2。</p>'+
+    groups.join('')+'</article>';
 }
 function showMenu(open) {
   catalog.classList.toggle('visible', open);
@@ -108,6 +136,7 @@ function home() {
   }).join('');
   reader.innerHTML = '<section class="cover"><canvas id="wave" aria-hidden="true"></canvas><div class="coverText"><div class="kicker">从话筒到接收机</div><h1>通信原理学习手册</h1><p>38 节知识讲解　56 道课件例题</p><a class="start" href="#'+(last?.id || 'l1')+'">'+(last?'继续阅读':'开始学习')+'　→</a>'+(last?'<a class="restart" href="#l1">从头开始</a>':'')+'</div></section>'+
     (last ? '<p class="resume">上次读到 <a href="#'+last.id+'">'+title(last)+'</a></p>' : '')+
+    '<a class="referenceLink" href="#formulas">56 题公式速查 <span>按章节查阅　›</span></a>'+
     '<div class="heading"><h2>学习目录</h2><span>已完成 '+studied.size+' / '+sections.length+'</span></div>'+rows+
     '<p class="credit">依据西安电子科技大学《现代通信原理》问题图谱、2024 年教学大纲及分学时、分章课件整理。章节编号沿用课件，第 8 章后接第 11 章。</p>';
   drawWave();
@@ -143,7 +172,7 @@ function article(item, index) {
   const nextText = next ? (next.why ? '下一题' : '下一节') : '回到首页';
   const path = question ? '<a href="#'+first.id+'">回看本章知识</a>' : '';
   reader.innerHTML = '<article><div class="heading"><div class="kicker">'+item.chapter+'</div><button id="bookmark"></button></div>'+
-    '<h1>'+title(item)+'</h1>'+ (question ? '<div class="source">题目　'+item.source+'</div>' : '')+
+    '<h1>'+title(item)+'</h1>'+ (question ? '<div class="questionTools"><div class="source">题目　'+item.source+'</div>'+formulaPanel(item)+'</div>' : '')+
     blocks(item.body,item) +
     (question ? '<details class="answer"><summary><span>展开逐步解答</span><span>收起解答</span></summary><div class="why"><strong>为什么这样算</strong><p>'+item.why+'</p></div>'+blocks(item.solution,item)+'</details>' : '')+
     '<div class="actions"><button id="complete"></button>'+path+'</div></article>'+
@@ -173,8 +202,9 @@ function route() {
   current=sections[index];
   showMenu(false);
   if (current) article(current,index);
+  else if (id==='formulas') reference();
   else home();
-  document.title = current ? title(current)+' - 通信原理' : '通信原理学习手册';
+  document.title = current ? title(current)+' - 通信原理' : id==='formulas' ? '56 题公式速查 - 通信原理' : '通信原理学习手册';
   setMode(current?.why ? 'exercises' : 'contents');
   window.scrollTo(0,0);
   reader.focus({preventScroll:true});
@@ -204,7 +234,7 @@ function search() {
     return;
   }
   const hits=sections.filter(item=>{
-    const all=[item.id,item.title,item.chapter,...item.body,item.why,...(item.solution||[])].join(' ').toLowerCase();
+    const all=[item.id,item.title,item.chapter,...item.body,item.why,...(item.solution||[]),...formulasFor(item.id).flatMap(c=>[c.title,...c.rows])].join(' ').toLowerCase();
     return terms.every(term=>all.includes(term));
   });
   hits.sort((a,b)=>Number(title(b).toLowerCase().includes(terms[0]))-Number(title(a).toLowerCase().includes(terms[0])));
@@ -219,6 +249,12 @@ byId('search').onclick=()=>{
 };
 query.oninput=search;
 document.addEventListener('click',event=>{
+  if (event.target.closest('.closeQuick')) {
+    const panel = event.target.closest('.quick');
+    panel.open = false;
+    panel.querySelector('summary').focus();
+    panel.scrollIntoView({block:'nearest'});
+  }
   const link=event.target.closest('a[href^="#"]');
   if (link) {
     box.close();
@@ -235,6 +271,11 @@ document.addEventListener('click',event=>{
 document.addEventListener('keydown',event=>{
   if (event.key==='Escape') showMenu(false);
 });
+reader.addEventListener('toggle',event=>{
+  const panel = event.target;
+  if (!panel.matches('.quick') || !panel.open) return;
+  if (panel.getBoundingClientRect().top < 80) panel.scrollIntoView({block:'start'});
+},true);
 window.addEventListener('hashchange',route);
 window.addEventListener('scroll',refreshProgress,{passive:true});
 window.addEventListener('resize',drawWave);
