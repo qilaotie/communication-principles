@@ -7,7 +7,10 @@ const sections = chapters.flatMap((chapter, group) =>
 const formulaCards = formulaGroups.flatMap(group => group.cards.map(card => ({
   ...card, chapter: group.chapter, topic: group.title
 })));
-const formulasFor = id => formulaCards.filter(card => card.ids.includes(id));
+const formulasFor = id => {
+  const target = sections.find(item => item.id === id);
+  return formulaCards.filter(card => card.ids.includes(target?.reference || id));
+};
 const store = {
   get(key, fallback) {
     try { return JSON.parse(localStorage.getItem(key)) ?? fallback; }
@@ -22,7 +25,7 @@ let bookmarks = new Set(store.get('bookmarks', []));
 let studied = new Set(store.get('studied', []));
 let mode = 'contents';
 let current;
-const title = item => item.why ? item.id + '　' + item.title : item.title;
+const title = item => item.practice ? '练习 '+item.practice+'　'+item.title : item.why ? item.id + '　' + item.title : item.title;
 const escapeText = value => value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 const inline = value => escapeText(value)
   .replace(/\^\(([^)]+)\)/g, '<sup>$1</sup>')
@@ -81,6 +84,7 @@ function formulaCard(card, showLinks = false) {
 }
 function formulaPanel(item) {
   const cards = formulasFor(item.id);
+  if (!cards.length) return '';
   return '<details class="quick"><summary>公式速查 <span>'+cards.length+' 组</span></summary>'+
     '<div class="cardList">'+cards.map(card => formulaCard(card)).join('')+
     '<div class="actions"><button class="closeQuick">收起公式</button><a href="#formulas">查看全部公式</a></div></div></details>';
@@ -95,24 +99,29 @@ function reference() {
 }
 function showMenu(open) {
   catalog.classList.toggle('visible', open);
+  if (open) list.querySelector('[aria-current]')?.scrollIntoView({block:'nearest'});
   byId('menu').setAttribute('aria-expanded', String(open));
   byId('veil').hidden = !open;
   document.body.classList.toggle('drawer', open);
 }
 function setMode(value) {
   mode = value;
-  for (const id of ['contents','exercises','saved']) {
+  for (const id of ['contents','exercises','practice','saved']) {
     byId(id).setAttribute('aria-pressed', String(id === mode));
   }
   drawCatalog();
+}
+function chapterHasExamples(group) {
+  return chapters[group].items.some(item => item.why && !item.practice);
 }
 function drawCatalog() {
   const active = current?.group ?? 0;
   list.innerHTML = chapters.map((chapter, group) => {
     const items = chapter.items.filter(item =>
-      mode === 'contents' || (mode === 'exercises' ? item.why : bookmarks.has(item.id)));
+      mode === 'contents' || (mode === 'exercises' ? item.why && !item.practice : mode === 'practice' ? item.practice : bookmarks.has(item.id)));
     if (!items.length) return '';
-    const open = mode === 'saved' || active === group || (mode === 'exercises' && !current?.why && group === 0);
+    const open = mode === 'saved' || active === group ||
+      (mode === 'exercises' && !chapterHasExamples(active) && group === 0);
     const links = items.map(item => {
       const selected = item.id === current?.id ? ' aria-current="page"' : '';
       return '<a href="#'+item.id+'"'+selected+'>'+title(item)+(studied.has(item.id) ? ' <span>✓</span>' : '')+'</a>';
@@ -131,10 +140,11 @@ function drawCatalog() {
 function home() {
   const last = sections.find(item => item.id === store.get('last', ''));
   const rows = chapters.map(ch => {
-    const count = ch.items.filter(item => item.why).length;
-    return '<a class="chapter" href="#'+ch.items[0].id+'"><strong>'+ch.name+'</strong><span>'+ (ch.items.length-count)+' 节'+(count ? '　'+count+' 题' : '')+'　›</span></a>';
+    const count = ch.items.filter(item => item.why && !item.practice).length;
+    const practiceCount = ch.items.filter(item => item.practice).length;
+    return '<a class="chapter" href="#'+ch.items[0].id+'"><strong>'+ch.name+'</strong><span>'+ (ch.items.length-count-practiceCount)+' 节'+(count ? '　'+count+' 题' : '')+'　练习 '+practiceCount+'　›</span></a>';
   }).join('');
-  reader.innerHTML = '<section class="cover"><canvas id="wave" aria-hidden="true"></canvas><div class="coverText"><div class="kicker">从话筒到接收机</div><h1>通信原理学习手册</h1><p>38 节知识讲解　56 道课件例题</p><a class="start" href="#'+(last?.id || 'l1')+'">'+(last?'继续阅读':'开始学习')+'　→</a>'+(last?'<a class="restart" href="#l1">从头开始</a>':'')+'</div></section>'+
+  reader.innerHTML = '<section class="cover"><canvas id="wave" aria-hidden="true"></canvas><div class="coverText"><div class="kicker">从话筒到接收机</div><h1>通信原理学习手册</h1><p>38 节讲解　56 道例题　33 道练习</p><a class="start" href="#'+(last?.id || 'l1')+'">'+(last?'继续阅读':'开始学习')+'　→</a>'+(last?'<a class="restart" href="#l1">从头开始</a>':'')+'</div></section>'+
     (last ? '<p class="resume">上次读到 <a href="#'+last.id+'">'+title(last)+'</a></p>' : '')+
     '<a class="referenceLink" href="#formulas">56 题公式速查 <span>按章节查阅　›</span></a>'+
     '<div class="heading"><h2>学习目录</h2><span>已完成 '+studied.size+' / '+sections.length+'</span></div>'+rows+
@@ -169,10 +179,13 @@ function article(item, index) {
   const previous = sections[index-1], next = sections[index+1];
   const first = chapters[item.group].items[0];
   const question = item.why;
-  const nextText = next ? (next.why ? '下一题' : '下一节') : '回到首页';
+  const nextText = next ? (next.practice ? '下一道练习' : next.why ? '下一题' : '下一节') : '回到首页';
   const path = question ? '<a href="#'+first.id+'">回看本章知识</a>' : '';
+  const source = item.practice && item.reference ?
+    '变式练习　<a href="#'+item.reference+'">参考例题 '+item.reference+'</a>' :
+    item.practice ? '变式练习' : '题目　'+item.source;
   reader.innerHTML = '<article><div class="heading"><div class="kicker">'+item.chapter+'</div><button id="bookmark"></button></div>'+
-    '<h1>'+title(item)+'</h1>'+ (question ? '<div class="questionTools"><div class="source">题目　'+item.source+'</div>'+formulaPanel(item)+'</div>' : '')+
+    '<h1>'+title(item)+'</h1>'+ (question ? '<div class="questionTools"><div class="source">'+source+'</div>'+formulaPanel(item)+'</div>' : '')+
     blocks(item.body,item) +
     (question ? '<details class="answer"><summary><span>展开逐步解答</span><span>收起解答</span></summary><div class="why"><strong>为什么这样算</strong><p>'+item.why+'</p></div>'+blocks(item.solution,item)+'</details>' : '')+
     '<div class="actions"><button id="complete"></button>'+path+'</div></article>'+
@@ -205,7 +218,15 @@ function route() {
   else if (id==='formulas') reference();
   else home();
   document.title = current ? title(current)+' - 通信原理' : id==='formulas' ? '56 题公式速查 - 通信原理' : '通信原理学习手册';
-  setMode(current?.why ? 'exercises' : 'contents');
+  // The selected catalog is independent of the page being read.
+  const selected = list.querySelector('[aria-current]');
+  if (selected) selected.removeAttribute('aria-current');
+  const link = current && list.querySelector('a[href="#'+current.id+'"]');
+  if (link) {
+    link.setAttribute('aria-current','page');
+    link.closest('details').open = true;
+    if (list.clientHeight) link.scrollIntoView({block:'nearest'});
+  } else if (!list.children.length) drawCatalog();
   window.scrollTo(0,0);
   reader.focus({preventScroll:true});
   refreshProgress();
@@ -223,7 +244,7 @@ theme(store.get('theme','light'));
 byId('theme').onclick = () => theme(document.documentElement.dataset.theme==='dark'?'light':'dark');
 byId('menu').onclick = () => showMenu(!catalog.classList.contains('visible'));
 byId('veil').onclick = () => showMenu(false);
-for (const id of ['contents','exercises','saved']) byId(id).onclick=()=>setMode(id);
+for (const id of ['contents','exercises','practice','saved']) byId(id).onclick=()=>setMode(id);
 const box=byId('searchBox');
 const query=byId('query');
 const result=byId('results');
