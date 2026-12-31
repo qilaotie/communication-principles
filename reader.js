@@ -36,6 +36,7 @@ const inline = value => escapeText(value)
   .replace(/(R)z/g, '$1<sub>z</sub>')
   .replace(/Nq/g, 'N<sub>q</sub>')
   .replace(/τg/g, 'τ<sub>g</sub>')
+  .replace(/(k)(f|p)(?=＝| |∫|m)/g, '$1<sub>$2</sub>')
   .replace(/GAM/g, 'G<sub>AM</sub>')
   .replace(/(P|S|I|R|T|H|B|r|a|L|ηₛ|Rₛ|Rᵦ|fₛ|t|N|σ)(消息|帧|载|边带总|总|发|收|目标|最大|最低|实际|最佳|线路|信道|支路|连续|离散|输出|误码|建立|漏|假)/g, '$1<sub>$2</sub>');
 function blocks(lines, item) {
@@ -69,7 +70,9 @@ function blocks(lines, item) {
         break;
       }
       case '~':
-        html += '<p class="related">配套例题　'+text.replace(/\d+\.\d+/g, id => '<a href="#'+id+'">'+id+'</a>')+'</p>';
+        html += '<p class="related">配套例题　'+text.replace(/(\d+\.\d+)(?:—(\d+\.\d+))?/g, (range,first,last) =>
+          sections.filter(q => q.id >= first && q.id <= (last || first) && !q.practice)
+            .map(q => '<a href="#'+q.id+'">'+q.id+'</a>').join('、'))+'</p>';
         break;
       default: html += '<p>'+inline(row)+'</p>';
     }
@@ -144,7 +147,7 @@ function home() {
     const practiceCount = ch.items.filter(item => item.practice).length;
     return '<a class="chapter" href="#'+ch.items[0].id+'"><strong>'+ch.name+'</strong><span>'+ (ch.items.length-count-practiceCount)+' 节'+(count ? '　'+count+' 题' : '')+'　练习 '+practiceCount+'　›</span></a>';
   }).join('');
-  reader.innerHTML = '<section class="cover"><canvas id="wave" aria-hidden="true"></canvas><div class="coverText"><div class="kicker">从话筒到接收机</div><h1>通信原理学习手册</h1><p>38 节讲解　56 道例题　33 道练习</p><a class="start" href="#'+(last?.id || 'l1')+'">'+(last?'继续阅读':'开始学习')+'　→</a>'+(last?'<a class="restart" href="#l1">从头开始</a>':'')+'</div></section>'+
+  reader.innerHTML = '<section class="cover"><canvas id="wave" aria-hidden="true"></canvas><div class="coverText"><div class="kicker">从话筒到接收机</div><h1>通信原理学习手册</h1><p>83 节讲解　56 道例题　33 道练习</p><a class="start" href="#'+(last?.id || 'l1')+'">'+(last?'继续阅读':'开始学习')+'　→</a>'+(last?'<a class="restart" href="#l1">从头开始</a>':'')+'</div></section>'+
     (last ? '<p class="resume">上次读到 <a href="#'+last.id+'">'+title(last)+'</a></p>' : '')+
     '<a class="referenceLink" href="#formulas">56 题公式速查 <span>按章节查阅　›</span></a>'+
     '<div class="heading"><h2>学习目录</h2><span>已完成 '+studied.size+' / '+sections.length+'</span></div>'+rows+
