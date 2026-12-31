@@ -147,7 +147,7 @@ function home() {
     const practiceCount = ch.items.filter(item => item.practice).length;
     return '<a class="chapter" href="#'+ch.items[0].id+'"><strong>'+ch.name+'</strong><span>'+ (ch.items.length-count-practiceCount)+' 节'+(count ? '　'+count+' 题' : '')+'　练习 '+practiceCount+'　›</span></a>';
   }).join('');
-  reader.innerHTML = '<section class="cover"><canvas id="wave" aria-hidden="true"></canvas><div class="coverText"><div class="kicker">从话筒到接收机</div><h1>通信原理学习手册</h1><p>83 节讲解　56 道例题　33 道练习</p><a class="start" href="#'+(last?.id || 'l1')+'">'+(last?'继续阅读':'开始学习')+'　→</a>'+(last?'<a class="restart" href="#l1">从头开始</a>':'')+'</div></section>'+
+  reader.innerHTML = '<section class="cover"><canvas id="wave" aria-hidden="true"></canvas><div class="coverText"><div class="kicker">从话筒到接收机</div><h1>通信原理学习手册</h1><p>102 节讲解　56 道例题　33 道练习</p><a class="start" href="#'+(last?.id || 'l1')+'">'+(last?'继续阅读':'开始学习')+'　→</a>'+(last?'<a class="restart" href="#l1">从头开始</a>':'')+'</div></section>'+
     (last ? '<p class="resume">上次读到 <a href="#'+last.id+'">'+title(last)+'</a></p>' : '')+
     '<a class="referenceLink" href="#formulas">56 题公式速查 <span>按章节查阅　›</span></a>'+
     '<div class="heading"><h2>学习目录</h2><span>已完成 '+studied.size+' / '+sections.length+'</span></div>'+rows+
@@ -182,12 +182,15 @@ function article(item, index) {
   const previous = sections[index-1], next = sections[index+1];
   const first = chapters[item.group].items[0];
   const question = item.why;
-  const nextText = next ? (next.practice ? '下一道练习' : next.why ? '下一题' : '下一节') : '回到首页';
+  const lessons = chapters[item.group].items.filter(entry => !entry.why);
+  const position = lessons.findIndex(entry => entry.id === item.id);
+  const step = question ? '' : '　·　第 '+(position+1)+' / '+lessons.length+' 节';
+  const nextText = next ? (next.practice ? '下一道练习' : next.why ? (question ? '下一题' : '开始做例题') : '下一节') : '回到首页';
   const path = question ? '<a href="#'+first.id+'">回看本章知识</a>' : '';
   const source = item.practice && item.reference ?
     '变式练习　<a href="#'+item.reference+'">参考例题 '+item.reference+'</a>' :
     item.practice ? '变式练习' : '题目　'+item.source;
-  reader.innerHTML = '<article><div class="heading"><div class="kicker">'+item.chapter+'</div><button id="bookmark"></button></div>'+
+  reader.innerHTML = '<article><div class="heading"><div class="kicker">'+item.chapter+step+'</div><button id="bookmark"></button></div>'+
     '<h1>'+title(item)+'</h1>'+ (question ? '<div class="questionTools"><div class="source">'+source+'</div>'+formulaPanel(item)+'</div>' : '')+
     blocks(item.body,item) +
     (question ? '<details class="answer"><summary><span>展开逐步解答</span><span>收起解答</span></summary><div class="why"><strong>为什么这样算</strong><p>'+item.why+'</p></div>'+blocks(item.solution,item)+'</details>' : '')+

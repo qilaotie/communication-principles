@@ -2,7 +2,7 @@
 
 [在线阅读](https://qilaotie.github.io/communication-principles/) · [下载 EPUB](https://qilaotie.github.io/communication-principles/communication-principles.epub)
 
-从语音信号出发，学习波形、频谱、信道、噪声、调制、编码、接收判决和同步。全书包含 83 节讲解、56 道例题和 33 道变式练习。每章讲完知识点后，按原题号安排对应例题，逐步解释公式的适用条件和计算过程。
+从语音信号出发，学习波形、频谱、信道、噪声、调制、编码、接收判决和同步。全书包含 102 节讲解、56 道例题和 33 道变式练习。每章讲完知识点后，按原题号安排对应例题，逐步解释公式的适用条件和计算过程。
 
 每章及两个专题各有 3 道练习，点击「练习题」可单独浏览。题解默认折叠。
 
